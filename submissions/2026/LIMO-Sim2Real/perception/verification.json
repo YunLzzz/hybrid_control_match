@@ -1,0 +1,21 @@
+{
+  "frames": 15,
+  "onnx_tp_fp_fn": [
+    11,
+    0,
+    2
+  ],
+  "jpeg95_tp_fp_fn": [
+    11,
+    0,
+    2
+  ],
+  "max_pt_bbox_difference_px": 2.148526668548584,
+  "max_pt_score_difference": 5.364418029785156e-07,
+  "cpu_median_ms_excluding_first": 49.47534999882919,
+  "ort_version": "1.20.1",
+  "opencv_version": "5.0.0",
+  "loopback_http": "pass",
+  "simulated_depth_timestamp_projection_tf": "pass",
+  "real_robot_ros": "not tested"
+}

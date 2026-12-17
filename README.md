@@ -1,3 +1,17 @@
+# 2026 · LIMO 实车探索与可乐罐定位
+
+**[课程项目与源码](submissions/2026/LIMO-Sim2Real/)　[赛场回放 · 28 秒](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/replay.mp4)　[实验报告](submissions/2026/LIMO-Sim2Real/reports/2026-12-09/docs/LIMO-report.pdf)　[期末汇报](submissions/2026/LIMO-Sim2Real/presentations/)**
+
+小车在迷宫中边走边建图，将 YOLO 检测框转换为地图坐标。12 月 16 日赛场实测中，我们补发了 1 个起步点，随后探索器自主选择 16 个观测点，17 个点均到达。3 个候选经复核保留 2 个场内可乐罐，尚未验证全场覆盖。
+
+[![赛场轨迹与可乐罐位置](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/trajectory.png)](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/)
+
+[地图 PNG](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/map.png) · [地图 YAML](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/map.yaml) · [目标数 TXT](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/targets.txt) · [原始记录与人工复核](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/) · [离线交互回放](submissions/2026/LIMO-Sim2Real/dashboard/)
+
+---
+
+以下保留[上游课程仓库](https://github.com/JunfengChen-robotics/hybrid_control_match)的原始说明。
+
 # 混杂控制系统课程比赛
 
 > 🌟 **项目目标 ：未知场景下的多目标搜索救援** 🚀

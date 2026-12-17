@@ -1,0 +1,50 @@
+{
+  "origin": [
+    -16.2, 
+    -5.0, 
+    0.0
+  ], 
+  "map_stamp_ns": 1797429215681128318, 
+  "confirmed_target_count": 3, 
+  "class_id": "coke_can", 
+  "map_session": "c1d10ab9-11d7-4f9a-94dd-8d6115f45927", 
+  "frame_id": "map", 
+  "observations": {
+    "valid_transformed_observations": 104, 
+    "observation_publishers_at_export": 1
+  }, 
+  "resolution_m": 0.05000000074505806, 
+  "all_targets_found": null, 
+  "targets": [
+    {
+      "confirmed": true, 
+      "last_stamp_ns": 1797428855942845175, 
+      "uid": 1, 
+      "hits": 11, 
+      "y": 0.208965030612943, 
+      "x": -2.119911881585434, 
+      "z": 0.8775007749483468, 
+      "first_stamp_ns": 1797428846623074785
+    }, 
+    {
+      "confirmed": true, 
+      "last_stamp_ns": 1797428961946866839, 
+      "uid": 2, 
+      "hits": 70, 
+      "y": 1.2585906808466778, 
+      "x": 1.2815914282802783, 
+      "z": -0.006820636218975761, 
+      "first_stamp_ns": 1797428900556299970
+    }, 
+    {
+      "confirmed": true, 
+      "last_stamp_ns": 1797429170778973395, 
+      "uid": 3, 
+      "hits": 17, 
+      "y": 1.5496086055470983, 
+      "x": 2.6300197528610956, 
+      "z": -0.007163903994318809, 
+      "first_stamp_ns": 1797429103410179632
+    }
+  ]
+}

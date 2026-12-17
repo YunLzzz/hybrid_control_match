@@ -1,0 +1,13 @@
+/models/
+/datasets/
+/runs/
+/ros_config.json
+/.venv/
+__pycache__/
+*.py[cod]
+*.pt
+*.pth
+*.onnx
+*.engine
+*.weights
+*.onnx.data

@@ -1,0 +1,2 @@
+c4a04420560d8beaa84c82208561b9ffa74e0d9901a700e30905b119921ddc63  models/coke_yolo11n.onnx
+6fd0e2846e1a8cc5afd7ef0cdfbbd8017d7f482aaa168acf48045e086c6116a2  models/coke_yolo11n.pt

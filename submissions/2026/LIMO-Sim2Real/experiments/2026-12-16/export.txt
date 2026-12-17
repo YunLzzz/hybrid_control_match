@@ -1,0 +1,7 @@
+('reason', u'frontiers_without_new_safe_goal', 'geometry', {u'frontier_cells': 41, u'free_area_m2': 9.835000293105843, u'free_cells': 3934}, 'goals', 16, 'stopped', True)
+('statuses', [3])
+('STOP VELOCITY', 0.0, 0.0)
+('STOP VELOCITY', 0.0, 0.0)
+('STOP VELOCITY', 0.0, 0.0)
+('battery', 10.8, 'fault', 0)
+success: True

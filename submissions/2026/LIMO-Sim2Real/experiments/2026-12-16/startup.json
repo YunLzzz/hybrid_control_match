@@ -1,0 +1,13 @@
+{
+  "perception_required": true, 
+  "last_map_stamp_ns": 1797428705704419275, 
+  "geometry_and_export_success": false, 
+  "last_geometry": {}, 
+  "bundle_saved": false, 
+  "reason": "base_not_in_free_space", 
+  "goals": [], 
+  "bundle_directory": null, 
+  "stop_confirmed": true, 
+  "full_visual_coverage_verified": false, 
+  "navigation_complete": false
+}

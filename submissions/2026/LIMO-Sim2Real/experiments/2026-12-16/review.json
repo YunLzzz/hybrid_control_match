@@ -1,0 +1,28 @@
+{
+  "map_session": "c1d10ab9-11d7-4f9a-94dd-8d6115f45927",
+  "source": "raw",
+  "label": "场外误报",
+  "removed_targets": [
+    {
+      "confirmed": true,
+      "last_stamp_ns": 1797428855942845175,
+      "uid": 1,
+      "hits": 11,
+      "y": 0.208965030612943,
+      "x": -2.119911881585434,
+      "z": 0.8775007749483468,
+      "first_stamp_ns": 1797428846623074785
+    }
+  ],
+  "accepted_uids": [
+    2,
+    3
+  ],
+  "raw_sha256": {
+    "targets.json": "f461997005cafc9bb83f56e2817fdf4c9983b7fc654a0d162be9675b9fbe0c11",
+    "map.yaml": "e2038aa7870ed2dd9570baad4dca3ed412850fd58417ab0fa5316f59f55540cc",
+    "annotated.svg": "1aeb3d5c4554d80c394bb6a3bf3422ac8138f9b945c9eed09cbd03085c53b0ef",
+    "map.pgm": "6c2bcd8016d61f7a815074a125e60c611a69358d51ffb2914443d8a2593e73ed"
+  },
+  "evidence": "01 位于挡板外，融合高度约 0.88 m，结合现场画面复核排除。02 和 03 均有对应的检测框、图像和相机光学系三维观测。"
+}

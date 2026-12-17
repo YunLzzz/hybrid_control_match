@@ -1,0 +1,10 @@
+{
+  "rgb_topic": "/camera/color/image_raw",
+  "rgb_transport": "raw",
+  "output_namespace": "/coke_can",
+  "inference_port": 18765,
+  "depth_topic": "",
+  "camera_info_topic": "",
+  "confirm_rectified_rgb_and_aligned_depth": false,
+  "target_frame": ""
+}

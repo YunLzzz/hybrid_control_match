@@ -1,0 +1,15 @@
+# Archive these small videos as regular files, including on systems with Git LFS.
+*.mp4 -filter -diff -merge -text
+# Preserve the byte-for-byte checksums of the original robot exports.
+experiments/2026-12-16/raw/** -text
+*.pgm -text
+*.py text eol=lf
+# Preserve historical CSV line endings and the original ROS JSON formatting.
+*.csv -text whitespace=cr-at-eol
+experiments/2026-12-16/raw/targets.json whitespace=-blank-at-eol
+experiments/2026-12-16/mission.json -text whitespace=-blank-at-eol
+experiments/2026-12-16/startup.json -text whitespace=-blank-at-eol
+extensions/data/maps/*/targets.json -text whitespace=-blank-at-eol
+perception/verification.json -text whitespace=-blank-at-eol
+reports/2026-12-09/data/map/targets.json -text whitespace=-blank-at-eol
+reports/2026-12-09/data/stationary.json -text whitespace=-blank-at-eol

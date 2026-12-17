@@ -1,0 +1,271 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LIMO 迷宫实测｜从检测框到地图坐标</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e8eeed;color:#19354a;font:16px/1.68 "PingFang SC","Microsoft YaHei",sans-serif}main,nav{max-width:920px;margin:auto}section,aside{background:white;margin:20px auto;padding:5% 6%}nav{padding:18px 4%;background:#113446;display:flex;flex-wrap:wrap;gap:20px}a{color:#006b62;text-underline-offset:4px}nav a{color:white}header,footer{display:flex;justify-content:space-between;font-size:13px;color:#00766c;font-weight:600;letter-spacing:.06em;border-top:3px solid #00766c;padding-top:10px}footer{border-top:1px solid #c2d0cf;font-size:12px;margin-top:24px}h1,h2,h3{line-height:1.28;margin:20px 0 12px}h1{font-size:36px}h2{font-size:29px}h3{font-size:19px;color:#00665d}p{margin:9px 0 14px}figure{margin:0}img,video{width:100%;display:block}figcaption,small{display:block;font-size:13px;line-height:1.5;color:#516776;margin-top:7px}.grid,.stats{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:20px 0}.stats{grid-template-columns:1fr 1fr 1.35fr;background:#e9f5f0;padding:15px 18px;font-size:13px}.stats strong{display:block;font-size:26px;line-height:1.45;color:#00665d}.hero{grid-template-columns:1.41fr 1fr}.hero img{object-fit:contain}.note{padding:12px 16px;background:#fff4df;border-left:3px solid #cf8a30}table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.55;margin:15px 0}td,th{text-align:left;vertical-align:top;padding:9px;border-bottom:1px solid #d5dfdf}th{background:#eaf2f2}td:first-child{white-space:nowrap;font-weight:600}code{font-family:monospace;font-size:.92em;overflow-wrap:anywhere}.flow{color:#006657;font-weight:600;background:#eaf5f2;padding:12px;text-align:center}aside a{display:inline-block;margin:4px 16px 4px 0} video{background:#102e40} @media(max-width:620px){.grid,.stats{grid-template-columns:1fr}h1{font-size:28px}td:first-child{white-space:normal}td,th{padding:5px}section{padding:20px}header,footer{letter-spacing:0}}
+@page{size:A4;margin:0}@media print{body{background:white;font-size:10.7pt;line-height:1.62;print-color-adjust:exact;-webkit-print-color-adjust:exact}section{margin:0;position:relative;padding:13mm 15mm 16mm;height:296mm;break-after:page}section:last-of-type{break-after:auto}footer{position:absolute;bottom:10mm;left:15mm;right:15mm}nav,aside,.web{display:none}h1{font-size:25pt}h2{font-size:20pt}h3{font-size:13pt}table{font-size:9.7pt}figcaption,small{font-size:9pt}.grid,.stats{margin:14px 0}.stats strong{font-size:18pt}a{color:inherit;text-decoration:none}td,th{padding:7px}header{font-size:9pt}}
+
+@media print{#vision .grid{margin:10px auto;width:78%}#vision>figure{width:84%;margin:auto}#vision p{margin:6px 0 9px}#vision .flow{padding:7px}#vision h3{margin:11px 0 7px}#vision{font-size:10.3pt}#nav td,#nav th{padding:10px 7px}#nav p{margin:13px 0 18px}}
+
+ .pipeline{background:#eaf5f2;color:#075e57;text-align:center;padding:14px;margin:15px 0}.branches{display:grid;grid-template-columns:1fr 1fr;gap:12px}.branches div{background:white;padding:9px}.single{width:66%;margin:10px auto}.results{grid-template-columns:42% 1fr}.results td:first-child{white-space:normal}.results table{margin:0}.results td{padding:11px 6px}.log td:first-child{white-space:normal}.depth{margin-top:20px}
+@media print{.log td,.log th{padding:6px 10px}.log p{margin:9px 0}.log h3{margin:17px 0 8px}.log table{margin:11px 0}.log .single{width:46%}.log#trial .grid{width:74%;margin:10px auto}.log#projection .depth{width:77%}.log#timeline td{padding:5px 10px}.log .grid{margin:13px 0}.log .results td{padding:11px 7px}.log .results table{margin:0}.log .depth{width:86%;margin:15px auto}.log .pipeline{font-size:10pt;line-height:1.4}.log .results{margin:26px 0}.log#result p{margin:20px 0}}
+@media screen and (max-width:620px){.results{grid-template-columns:1fr}.single{width:100%}}
+ .method{overflow-wrap:anywhere}.method .lead{border-left:3px solid #008174;padding-left:14px}.equation,.experiment{background:#e8f4f0;padding:15px 18px;color:#005d53;font-weight:600;text-align:center;margin:15px 0}.experiment input{display:block;width:95%;accent-color:#00675b;margin:14px auto}.experiment small{font-weight:400}.method td:first-child{white-space:normal;min-width:6em}.method table{font-size:15px}.method .grid{margin:18px 0}.method figure img{height:auto}.method code{font-size:.93em}nav{gap:12px 20px}nav a{font-size:15px} .links{font-size:14px;line-height:2}.links a{margin-right:16px;display:inline-block}
+@media print{.method .grid{width:80%;margin:14px auto}.method table{font-size:9.8pt}.method td,.method th{padding:8px 7px}.method p,.method#nav p,.method#vision p{margin:10px 0 14px}.method#vision{font-size:10.7pt}.method .equation{padding:10px 14px}.method h3{margin:18px 0 9px}.method#vision>figure{margin:14px auto;width:82%}.method#nav td,.method#nav th{padding:7px}.method .links{display:none}}
+@media(max-width:620px){.method table{font-size:13px}.method td:first-child{min-width:4em}.method header{letter-spacing:0;font-size:11px}.method h2{font-size:24px}.method .equation{font-size:14px}}
+ .optics .pair{width:94%;margin:16px auto}.optics .grid p:first-child{margin-top:0}.optics h3{font-size:22px}.optics .compare{table-layout:fixed}.compare th:first-child{width:23%}.compare th:nth-child(2){width:33%}.compare tr.added td{background:#dff3e9;color:#103f36;border-bottom-color:#a9cdbd}.compare tr.added td:first-child{border-left:4px solid #08765b;font-weight:700}.added b,.legend b{display:inline-block;font-size:12px;color:white;background:#076850;border-radius:3px;padding:1px 7px;margin-right:7px}.added b{display:block;width:fit-content;margin-bottom:4px}.optics .legend{color:#35594d;font-size:.92em}.optics sub{font-size:.75em}.optics .equation{line-height:1.9}
+@media print{section.optics h3{font-size:15pt;margin:15px 0 10px}section.optics .grid{width:100%;align-items:center}section.optics .grid p{margin:4px 0 8px}section.optics .pair{width:82%}section.optics p,section.optics#vision p{margin:9px 0 11px}section.optics .equation{margin:9px 0;padding:8px}section.optics .compare td{padding:9px 7px}section.optics .compare{font-size:9.7pt}.optics .added b{font-size:8pt}}
+@media screen and (max-width:620px){.optics table{table-layout:fixed;overflow-wrap:anywhere}.optics .compare thead{display:none}.optics .compare tr,.optics .compare td{display:block}.optics .compare tr{margin:14px 0;border:1px solid #bad2ca}.optics .compare td{padding:8px 12px;font-size:14px}.optics .compare td:first-child{font-size:16px;background:#e8f0f0}.optics .compare .added td:first-child{background:#c8e9dc}.optics .compare td:nth-child(2):before{content:"原有基础　";font-weight:600}.optics .compare td:nth-child(3):before{content:"本次工作　";font-weight:600}.optics .added b{display:inline-block}}
+ .drive .grid{align-items:center}.drive .grid p:first-child{margin-top:0}.drive .routegrid{grid-template-columns:40% 1fr}.drive .compare{table-layout:fixed}.drive .legend{font-size:.92em;color:#35594d}.drive .compare td:first-child{min-width:0}.drive .compare th:first-child{width:24%}
+@media print{section.drive .grid{width:100%;margin:13px auto}section.drive p,section.drive#nav p{margin:9px 0 12px}section.drive td,section.drive th,section.drive#nav td{padding:7px}section.drive h3{margin:14px 0 8px}section.drive .grid p{margin:7px 0}section.drive .added b{font-size:8pt}section.drive .compare td{padding:6px 8px}section.drive .equation{padding:10px 12px;margin:12px 0}}
+@media screen and (max-width:620px){.drive .routegrid{grid-template-columns:1fr}.drive .compare tr:first-child{display:none}.drive .compare tr,.drive .compare td{display:block}.drive .compare tr{margin-bottom:12px;border:1px solid #bfd3ce}.drive .compare td{padding:8px}.drive .compare td:nth-child(2):before{content:"原有基础　";font-weight:600}.drive .compare td:nth-child(3):before{content:"本次工作　";font-weight:600}.drive .added b{display:inline-block}}
+
+@media screen{
+ body{display:grid;grid-template-columns:250px minmax(0,920px);justify-content:center;align-items:start;gap:20px;padding:0 20px}
+ main{margin:0;min-width:0}
+ #toc{position:sticky;top:20px;margin:0;display:block;background:white;padding:0;border-radius:8px;overflow:hidden;box-shadow:0 1px 4px #123b4110;z-index:5}
+ #contents{display:flex;flex-direction:column;max-height:calc(100dvh - 40px)}
+ .toc-title{color:#fff;background:#113446;font-size:17px;font-weight:600;padding:16px 21px}
+ .toc-scroll{overflow:auto;overscroll-behavior:contain;padding:10px;scrollbar-width:thin}
+ #toc a,#toc summary{display:flex;align-items:center;gap:10px;text-decoration:none;cursor:pointer;color:#1c3949;padding:9px 11px;font-size:15px;font-weight:600;line-height:1.45;border-radius:5px}
+ #toc summary::-webkit-details-marker{display:none}
+ #toc summary:after{content:"";margin-left:auto;border:solid #60817f;border-width:0 1.5px 1.5px 0;width:6px;height:6px;transform:rotate(-45deg)}
+ #toc details[open] summary:after{transform:rotate(45deg)}
+ #toc details{border-top:1px solid #e4ecec;margin-top:4px;padding-top:4px}
+ #toc details a{font-size:14px;font-weight:400;padding:7px 9px 7px 15px}
+ #toc details span{font:12px ui-monospace,monospace;color:#597576;min-width:14px}
+ #toc a:hover,#toc summary:hover{background:#f0f6f5}
+ #toc a[aria-current]{background:#dcf2ea;color:#00594f;font-weight:600;box-shadow:inset 3px 0 #00766c}
+ #toc details:has([aria-current]) summary{color:#00695f}
+ #toc .download{justify-content:space-between;border-top:1px solid #d7e3e2;border-radius:0;padding:14px 21px;color:#00695f}
+ #menu{display:none}
+ main [id]{scroll-margin-top:20px}
+}
+@media screen and (max-width:960px){
+ body{display:block;padding:0}main{margin:auto}
+ #toc{top:0;border-radius:0;margin:auto}
+ #menu{display:flex;align-items:center;justify-content:space-between;background:#113446;color:white;width:100%;border:0;padding:14px 20px;font:600 16px/1.4 system-ui;cursor:pointer}
+ #menu span{font-size:13px;color:#c1e7df;font-weight:400}
+ #menu[aria-expanded=false]+#contents{display:none}
+ #contents{position:fixed;top:50px;left:0;max-height:calc(100dvh - 60px);width:min(335px,95vw);background:white;box-shadow:0 10px 32px #14334a36}
+ main [id]{scroll-margin-top:64px}
+}
+</style>
+<nav id="toc" aria-label="报告目录"><button id="menu" aria-expanded="false" aria-controls="contents">☰　目录<span>实验概览</span></button><div id="contents"><div class="toc-title">报告目录</div><div class="toc-scroll"><a href="#overview">实验概览</a><a href="#video">实验回放</a><details open><summary>工作日志</summary><a href="#timeline"><span>19:44</span>连接小车</a><a href="#yolo"><span>20:10</span>接入 YOLO</a><a href="#projection"><span>20:18</span>检测框转地图坐标</a><a href="#field"><span>20:30</span>排查底盘与建图</a><a href="#tune-log"><span>20:42</span>调整导航规划器</a><a href="#trial"><span>21:09</span>迷宫实测</a><a href="#pr-log"><span>21:19</span>整理代码与提交 PR</a></details><details><summary>识别与地图定位</summary><a href="#vision"><span>1</span>原有识别能力</a><a href="#registration"><span>2</span>像素错位</a><a href="#depth"><span>3</span>深度配准</a><a href="#surface"><span>4</span>罐体取点</a><a href="#sync"><span>5</span>时空同步</a><a href="#fusion"><span>6</span>多帧融合</a><a href="#vision-summary"><span>7</span>识别改动对照</a></details><details><summary>导航与自主探索</summary><a href="#nav"><span>1</span>导航系统的分工</a><a href="#clearance"><span>2</span>通行净空</a><a href="#score"><span>3</span>选点与转向代价</a><a href="#parking"><span>4</span>选点算例</a><a href="#margin"><span>5</span>停车余量</a><a href="#tuning"><span>6</span>底层导航参数</a><a href="#trial-nav"><span>7</span>迷宫实测</a><a href="#nav-summary"><span>8</span>导航改动对照</a></details><a href="#files">源码与实测数据</a></div><a class="download" href="docs/LIMO-report.pdf" download>下载 PDF <span>↓</span></a></div></nav>
+<main><section id="overview"><header><span>混杂控制系统　/　实车实验报告</span><span>2026.12.09　·　LIMO</span></header>
+<h1>在迷宫里找到可乐罐</h1>
+<p>从车载相机的检测框出发，我们把同一个红罐的多次观测合并到激光雷达地图上。小车绕过交错挡板，到达迷宫末端并返回拐口。途中我们补设了两个观测点，由车载导航规划路径并控制底盘。</p>
+<div class="stats"><div>确认目标<strong>1 个</strong></div><div>关联观测<strong>122 次</strong></div><div>地图坐标 · 米<strong>(0.77, −2.52)</strong></div></div>
+<div class="grid hero"><div><figure><img src="media/site.jpg"><figcaption>起点望向末端。灰色挡板遮挡视线，红罐放在远端泡沫墙前。</figcaption></figure>
+<h3>如何读这张地图</h3><p>黑色表示障碍，白色表示已知空地，灰色表示未知区域。蓝线从位姿记录开始处绘制，包含起点附近的绕行和返程。红圈表示多帧估计的罐体可见表面位置。</p>
+<p>栅格边长为 5 cm，与起点连通的已知空地约为 3.78 m²。地图以本轮 SLAM 的坐标系为准。</p></div>
+<figure><img src="media/maze.png"><figcaption>本次行驶轨迹与最终目标位置。地图截取迷宫主体，完整栅格随包提供。</figcaption></figure></div>
+<div class="note"><b>本轮验证范围</b>　通过了实车移动建图、途中识别和地图标注。探索器曾在起点反复选点，全程自主选点和目标绝对定位精度仍需单独验证。</div>
+<footer><span>混杂控制系统小组　·　实验结论</span><span>01 / 18</span></footer></section>
+<aside id="video"><h2>实验回放</h2><h3>行驶路线与车载抓拍　·　38 秒</h3><video controls playsinline preload="metadata" src="media/route.mp4"></video><small>将约 6 分钟的位姿记录以约 9.5 倍速叠加在最终地图上。右侧为分阶段抓拍，画面切换时间取近似值。红圈在首次关联观测后显示最终估计位置。</small><a href="media/route.mp4">打开轨迹 MP4</a>
+<h3>目标检测与原生深度　·　20 秒</h3><video controls playsinline preload="metadata" src="media/rgbd.mp4"></video><small>按顺序等时展示 60 组采样，原采集跨度约 20.7 秒。左侧重画保存的检测框，右侧为原生深度伪彩图。两段回放均为无声数据复盘。</small><a href="media/rgbd.mp4">打开识别 MP4</a></aside>
+<section class="log" id="timeline"><header><span>一　工作日志　/　2026 年 12 月 9 日</span><span>19:44 — 20:18</span></header><h2>工作日志</h2>
+<h3 id="setup">19:44—20:10｜连接小车，打通实车运行环境</h3>
+<p>最开始，现场同学通过 NoMachine 连接小车，我们随后打通了 SSH，解决了 GitHub 仓库拉取和网络连接问题，并更新到 <code>codex/limo-settled-inspection</code> 分支。</p>
+<p>随后，我们检查了小车的实际软硬件环境。</p><table><tr><th>项目</th><th>实车环境</th></tr><tr><td>操作系统</td><td>Ubuntu 18.04.6 LTS</td></tr><tr><td>CPU 架构</td><td>ARM64 / aarch64</td></tr><tr><td>ROS</td><td>ROS 1 Melodic</td></tr><tr><td>Python</td><td>2.7.17 / 3.6.9</td></tr><tr><td>底盘</td><td>四轮差速</td></tr><tr><td>建图</td><td>GMapping</td></tr><tr><td>导航</td><td>move_base</td></tr><tr><td>运行方式</td><td>单机 ROS</td></tr></table><p>这一阶段还完善了硬件检查脚本，增加了对 <code>/scan</code>、<code>/odom</code>、<code>/tf</code> 实际消息的采样检查，使我们能够判断传感器是否真正工作。</p>
+<h3 id="yolo">20:10—20:18｜接入小组提供的 YOLO 识别代码</h3>
+<p>小组成员分享了《LIMO易拉罐识别部署》，我们检查了其中的 YOLO11n 模型、ONNX 权重、推理服务和 ROS 桥接程序，并接入小车的真实相机。</p>
+<p>考虑到小车的 Python 版本和 ARM 环境，当晚采用了 Mac 负责 YOLO 推理、小车负责 ROS 和传感器处理的部署方式，通过 SSH 隧道传输图像和检测结果。</p>
+<p>现场同学把可乐罐放在镜头前之后，我们进行了连续采样测试。</p><table><tr><th>测试指标</th><th>实测结果</th></tr><tr><td>采集帧数</td><td>60 帧</td></tr><tr><td>检出可乐罐</td><td>60 帧</td></tr><tr><td>该组样本检出率</td><td>100%</td></tr><tr><td>检测置信度中位数</td><td>83.4%</td></tr><tr><td>RGB 分辨率</td><td>640 × 480</td></tr><tr><td>深度图分辨率</td><td>640 × 400</td></tr></table><footer><span>混杂控制系统小组　·　工作日志</span><span>02 / 18</span></footer></section><section class="log" id="projection"><header><span>一　工作日志　/　2026 年 12 月 9 日</span><span>20:18 — 20:29</span></header><figure class="depth"><img src="media/can-rgb-depth.jpg"><figcaption>当晚的 RGB 与深度图测试</figcaption></figure>
+<p>这一步发现了一个直接影响后续定位的问题。<b>小车实际输出的彩色图和深度图分辨率不同，而且来自两个不同的光学坐标系。</b>因此，直接拿 YOLO 检测框的像素坐标去深度图上读取距离，会产生定位偏差。</p>
+<h3>20:18—20:29｜实现检测框到地图坐标的转换</h3>
+<p>这是当晚感知部分最重要的一次开发。</p>
+<p>小组成员提出应该先补上「检测框稳定转换成地图坐标」，于是我们新增了 <code>can_mapper.py</code> 和 <code>can_projection.py</code>，将原始识别模块与已有的地图标注模块连接起来。</p>
+<p>整个处理流程如下。</p>
+<div class="pipeline"><div class="branches"><div>RGB 彩色图<br>↓<br>YOLO 可乐罐检测<br>↓<br>二维检测框</div><div>原生深度图<br>↓<br>相机内参与外参配准<br>↓<br>深度点投影到彩色图</div></div><div class="merge">↘　　　↙</div><div>提取罐体有效表面点　→　相机坐标系三维位置</div><div>↓</div><div>按采集时间进行 TF 变换　→　地图坐标系位置</div><div>↓</div><div>多帧融合与目标去重　→　<b>带目标标注的地图</b></div></div>
+<p>我们加入了时间戳匹配、深度重投影、罐体颜色与深度一致性检查、无效深度过滤，并复用了已有的地图坐标转换和目标聚类功能。</p>
+<p>现场同学重新摆好罐子之后，静止实车测试成功，保存的一次测试中共有 14 次有效观测，最终融合成一个目标，坐标约为 <b>(0.513, −0.047) m</b>。</p>
+<p>这一阶段完成了从视觉检测到空间定位的实车验证。</p><footer><span>混杂控制系统小组　·　工作日志</span><span>03 / 18</span></footer></section><section class="log" id="field"><header><span>一　工作日志　/　2026 年 12 月 9 日</span><span>20:30 — 21:09</span></header><h3>20:30—20:42｜进入迷宫，排查底盘控制和建图问题</h3>
+<p>随后，现场同学把小车放进了泡沫板搭建的迷宫，我们第一次尝试同时运行自动探索、SLAM 建图和可乐罐识别。</p><p>这时连续遇到了几个实车问题。</p><table><tr><th>遇到的问题</th><th>排查和处理</th></tr><tr><td>遥控器失联，错误码 <code>0x0004</code></td><td>现场同学重新连接了遥控器</td></tr><tr><td>车体中心落在未知地图区域</td><td>重新调整起始位置，补充地图观测</td></tr><tr><td>雷达正后方存在无回波扇区</td><td>检查扫描覆盖范围和实际有效回波</td></tr><tr><td>已发送速度指令，小车仍未移动</td><td>检查底盘控制模式与里程计反馈</td></tr><tr><td>SWB 处于遥控模式</td><td>现场同学切换到指令控制档，验证实际位移</td></tr></table><p>这一阶段比较重要的收获，是我们建立了判断小车为什么不动的排查方法，能够分别检查导航目标、速度指令、底盘控制状态和实际里程计反馈。</p>
+<h3 id="tune-log">20:42—21:09｜针对小迷宫调整导航规划器</h3>
+<p>现场同学发来了迷宫照片，我们一起讨论了安全边界应该缩小到什么程度，包括 18 cm、22.4 cm，最终又根据实测情况进行了调整。</p>
+<p>当时最明显的问题是小车容易贴墙，进入狭窄区域之后，规划器难以继续生成有效目标。</p><p>我们陆续做了以下参数调整。</p><table><tr><th>参数</th><th>原始或早期配置</th><th>最终实测配置</th></tr><tr><td>探索规划净空半径</td><td>25 cm</td><td>21 cm</td></tr><tr><td>最大前进速度</td><td>0.15 m/s</td><td>0.12 m/s</td></tr><tr><td>最小前进采样速度</td><td>0 m/s</td><td>0.055 m/s</td></tr><tr><td>车身额外膨胀距离</td><td>2 cm</td><td>1 cm</td></tr><tr><td>目标朝向容差</td><td>0.20 rad</td><td>0.60 rad</td></tr><tr><td>单目标等待时间</td><td>90 s</td><td>150 s</td></tr><tr><td>整体任务等待时间</td><td>900 s</td><td>1500 s</td></tr></table><p>除了调参数，我们还修改了<b>前沿探索算法本身</b>，使它在选择下一个观测点时考虑当前车头方向、到达目标时的朝向、路径长度、终点附近的转向空间，以及停车时可能产生的 4 cm 位置误差。</p>
+<p>这些修改主要针对当晚出现的贴墙、反复转向、目标点过于靠近障碍物等现象。</p><footer><span>混杂控制系统小组　·　工作日志</span><span>04 / 18</span></footer></section><section class="log" id="trial"><header><span>一　工作日志　/　2026 年 12 月 9 日</span><span>21:09 — 21:19</span></header><h3>21:09—21:19｜完成迷宫实车建图与可乐罐定位</h3>
+<p>这一阶段就是我们最后跑通的那次实验。</p>
+<p>刚开始另一台 01 号小车挡在前方，雷达检测到近距离障碍物，起步程序触发了停车。</p>
+<div class="grid"><figure><img src="media/start.jpg"><figcaption>01 号小车挡住通道</figcaption></figure><figure><img src="media/current.jpg"><figcaption>移开 01 号车后，车头重新对准通道</figcaption></figure></div>
+<p>现场同学将 01 号车移开并调整测试车朝向之后，我们沿用原来的建图会话继续运行。</p>
+<p>小车通过第一个拐口，绕过迷宫中的挡板，进入末端区域，并在行驶过程中识别到了红色可乐罐。</p>
+<figure class="single"><img src="media/can-detection.jpg"><figcaption>实际可乐罐检测框</figcaption></figure>
+<p>随后小车继续接近目标，从更近的位置进行了多帧观测。</p>
+<figure class="single"><img src="media/terminal-view.jpg"><figcaption>小车到达迷宫末端</figcaption></figure><footer><span>混杂控制系统小组　·　工作日志</span><span>05 / 18</span></footer></section><section class="log" id="result"><header><span>一　工作日志　/　2026 年 12 月 9 日</span><span>21:19 — 21:29</span></header><p>最终得到的地图如下，蓝线是记录到的行驶轨迹，红圈是融合后的可乐罐位置。</p><div class="grid results"><figure><img src="media/maze.png"><figcaption>最终实车建图与目标标注</figcaption></figure><div><table><tr><th>最终实验指标</th><th>实测结果</th></tr><tr><td>地图分辨率</td><td>5 cm/格</td></tr><tr><td>连通空地面积</td><td>3.78 m²</td></tr><tr><td>有效地图坐标观测</td><td>123 次</td></tr><tr><td>归入同一个可乐罐的观测</td><td>122 次</td></tr><tr><td>确认目标数量</td><td>1 个</td></tr><tr><td>可乐罐 X 坐标</td><td>0.768 m</td></tr><tr><td>可乐罐 Y 坐标</td><td>−2.518 m</td></tr><tr><td>21 cm 净空下可达区域内的未知格</td><td>0 个</td></tr><tr><td>最终线速度、角速度</td><td>均为 0</td></tr></table></div></div>
+<p class="web"><a href="#files">查看当晚完整实验数据与代码</a></p>
+<h3 id="pr-log">21:19—21:29｜整理代码并提交 GitHub PR</h3>
+<p>最后，我们将开发成果整理进仓库，增加了小迷宫专用的 <code>small_maze:=true</code> 参数入口，补充了测试和运行说明，并完成了 20 项单元测试。</p>
+<p>相对于当时上游的 <code>main</code> 分支，整个 PR 涉及 <b>30 个文件，新增 2283 行，删除 47 行</b>。其中也包括此前开发分支中尚未合入主线的功能。</p>
+<p><a href="https://github.com/optpessmistic/LIMO_Map_Nav_FromSimToRel/pull/4">GitHub PR #4 — ROS 1 Melodic 实车迷宫探索与可乐罐地图标注</a></p><footer><span>混杂控制系统小组　·　工作日志</span><span>06 / 18</span></footer></section><section class="method optics" id="vision"><header><span>二　识别与地图定位</span><span>20:18—20:29　/　技术回顾</span></header>
+<h2>识别与地图定位</h2>
+<p class="lead">小车转过拐口，镜头里出现一个红罐。我们要依次回答三个问题：画面里的是可乐罐吗？它离相机多远、在哪个方向？小车继续移动后，怎样把它标在迷宫地图上？</p>
+<h3 id="model">1　原有识别能力</h3>
+<div class="grid"><figure><img src="media/can-detection.jpg"><figcaption>车载相机实拍。黄色矩形是 YOLO 给出的检测框。</figcaption></figure><div><p>组内提供的《LIMO 易拉罐识别部署》包含已训练好的 YOLO11n。输入彩色图片，模型就能给出目标类别、置信度和矩形框在图片中的位置。</p>
+<p>例如，某次输出为 <code>coke_can</code>，置信度为 0.83，框坐标为 [154, 271, 188, 338]。前两个数表示左上角，后两个数表示右下角，单位都是像素。这组示例数字描述的是画面位置，距离还要靠深度相机测量。</p></div></div>
+<table><thead><tr><th>原始文件</th><th>已有功能与本次用法</th></tr></thead><tbody>
+<tr><td>coke_yolo11n.pt</td><td>组内训练得到的原始权重，保留用于模型对照。</td></tr>
+<tr><td>coke_yolo11n.onnx</td><td>已导出的部署模型。我们直接用这份权重进行推理。</td></tr>
+<tr><td>detector.py</td><td>运行模型，输出可乐罐检测结果。</td></tr>
+<tr><td>serve.py</td><td>在 Mac 上提供推理服务，通过 SSH 隧道与小车通信。</td></tr>
+<tr><td>ros_bridge.py</td><td>订阅车载图像，发送彩色帧，把带原始时间戳的结果发布到 <code>/coke_can/detections</code>。</td></tr>
+<tr><td>vision_common.py</td><td>已有画框、深度筛选、三维投影和坐标变换函数。原有取点方法要求深度已对齐到彩色图。</td></tr></tbody></table>
+<p class="note">当晚连续采集的 60 帧有罐画面全部检出，逐帧最高置信度的中位数为 83.4%。这组样本用于检查识别是否连续，缺少无罐画面，无法据此估算误报率。</p>
+<footer><span>混杂控制系统小组　·　识别与地图定位</span><span>07 / 18</span></footer></section><section class="method optics" id="registration"><header><span>二　识别与地图定位</span><span>相机几何</span></header>
+<h3>2　像素错位</h3>
+<p>如果两张图已经配准，彩色图中的 (300, 200) 就可以直接对应深度图的第 200 行、第 300 列。小车的两个镜头却从不同位置观察同一个罐子。轮流闭上左右眼看近处的一支笔，也会发现笔相对背景移动了。</p>
+<figure class="pair"><img src="media/can-rgb-depth.jpg"><figcaption>初测的同一组样本。左侧是 640 × 480 彩色图，右侧是 640 × 400 原生深度图。黑色表示没有有效回波。</figcaption></figure>
+<p>两路相机各有自己的焦距、主点和光学坐标系。把深度图拉伸到 480 行只能改变图片尺寸，无法消除视角差。直接照搬检测框坐标，有时会读到罐子后面的墙。</p>
+<h3 id="depth">3　深度配准</h3>
+<p>我们新增了 <code>can_projection.py</code>。它从深度图出发，为每个采样点找到它在彩色图中的位置。下面用针孔模型说明原理，实际代码还通过 OpenCV 处理镜头畸变。</p>
+<p><b>从像素还原空间点。</b> 深度像素 (u, v) 给出视线方向，Z 表示沿光轴的深度。相机标定消息 <code>CameraInfo</code> 提供焦距 f 和主点 c。将像素去畸变后，可计算深度相机坐标系中的点 P<sub>d</sub>。</p>
+<div class="equation">X<sub>d</sub> = (u − c<sub>x</sub>) Z / f<sub>x</sub>　　 Y<sub>d</sub> = (v − c<sub>y</sub>) Z / f<sub>y</sub>　　 Z<sub>d</sub> = Z</div>
+<p><b>换到彩色镜头的视角。</b> ROS 的 TF 系统提供两镜头之间的旋转 R 和平移 t。对同一空间点做刚体变换，得到 <b>P<sub>c</sub> = R P<sub>d</sub> + t</b>。这一步考虑了两个镜头安装位置和朝向的差异。</p>
+<p><b>投回彩色图。</b> 用彩色相机自己的内参计算像素位置。若多个空间点投到同一像素，就保留离彩色镜头最近的可见表面，减少背景遮挡带来的影响。</p>
+<div class="equation">u<sub>c</sub> = f<sub>xc</sub> X<sub>c</sub> / Z<sub>c</sub> + c<sub>xc</sub>　　 v<sub>c</sub> = f<sub>yc</sub> Y<sub>c</sub> / Z<sub>c</sub> + c<sub>yc</sub></div>
+<div class="links web">查看实现　<a href="../../robot/ros1/limo_maze_ros1/src/limo_maze_ros1/can_projection.py">can_projection.py</a><a href="../../robot/ros1/limo_maze_ros1/test/test_can_projection.py">test_can_projection.py</a></div><footer><span>混杂控制系统小组　·　识别与地图定位</span><span>08 / 18</span></footer></section><section class="method optics" id="surface"><header><span>二　识别与地图定位</span><span>从相机到地图</span></header>
+<h3>4　罐体取点</h3>
+<div class="grid"><figure><img src="media/terminal-view.jpg"><figcaption>末端近距离实拍。红罐紧靠泡沫墙，底部接触地面。</figcaption></figure><div><p>检测框是矩形，罐身却有弧度。即使框的位置很准，里面也可能同时有罐壁、地面、背景墙和反光造成的无效点。</p><p>假设框里出现 0.48、0.49、0.50、0.72、0.65 和 0 m。前三个值可能来自罐身，后两个非零值可能来自墙和地面，零值则没有有效深度。直接取平均会混入不同物体。</p></div></div>
+<p>我们沿用 <code>vision_common.py</code> 中 <code>camera_point()</code> 的筛选思路，并针对重投影后的稀疏三维点调整样本门槛。具体分四步。</p>
+<table><tr><th>步骤</th><th>做法与原因</th></tr>
+<tr><td>收缩检测框</td><td>四边各向内收 15%，保留中央 70% 的宽和高，减少边缘背景。</td></tr>
+<tr><td>筛出红色</td><td>把颜色转换到 HSV 空间，依据色相、饱和度和亮度保留红色像素对应的有效空间点。这一条件针对本次红罐任务。</td></tr>
+<tr><td>检查一致性</td><td>以深度中位数 Z₅₀ 为基准。第 75 与第 25 百分位之差若超过 4 cm 与 5% × Z₅₀ 中较大的值，就放弃该帧。例如中位数为 80 cm 时，允许的差值为 4 cm。</td></tr>
+<tr><td>取代表点</td><td>保留深度偏差不超过 max(2.5 cm，2.5% × Z₅₀) 的点。至少剩下 12 个点时，分别取 X、Y、Z 的中位数，估计罐体可见表面的位置。</td></tr></table>
+<h3 id="sync">5　时空同步</h3>
+<p>假设相机光学坐标为 (0.10, 0.05, 0.50) m，意思是目标在镜头右方 10 cm、下方 5 cm、前方 50 cm。小车一动，这三个数字就会变化。要记住罐子在迷宫里的位置，必须同时知道<b>拍摄这张图片时，小车在哪里、朝向哪里</b>。</p>
+<p>若推理往返耗时 0.5 s，小车以 0.12 m/s 直行，其间已前进 6 cm。若用收到结果时的车身位姿来换算，就可能把这段位移算到罐子头上。</p>
+<div class="links web">查看实现　<a href="../../robot/ros1/limo_maze_ros1/src/limo_maze_ros1/can_projection.py">can_projection.py</a><a href="../../robot/ros1/limo_maze_ros1/scripts/can_mapper.py">can_mapper.py</a></div><footer><span>混杂控制系统小组　·　识别与地图定位</span><span>09 / 18</span></footer></section><section class="method optics" id="fusion"><header><span>二　识别与地图定位</span><span>目标关联与融合</span></header>
+<p>因此，我们新增的 <code>can_mapper.py</code> 会缓存相机数据。YOLO 返回结果后，先按时间戳精确找回原彩色帧，再匹配采集时间相差不超过 35 ms 的深度帧，核对两路标定信息，最后给三维观测附上彩色帧的原始时间戳。</p>
+<div class="equation">相机光学系 → 相机安装系 → 车体系 base_link → 里程计系 odom → 地图系 map</div>
+<p>上图按观测点的变换方向排列。已有的 <code>annotate_map.py</code> 接收 <code>/limo_maze/target_observation</code> 上的带时间戳三维点，通过 TF 查询拍摄时刻 t 的坐标变换。用齐次坐标表示，<b>P<sub>map</sub> = T<sub>map←camera</sub>(t) P<sub>camera</sub></b>。小车向前走 0.4 m 后，静止罐子相对车头的距离可从 1 m 变为 0.6 m，换算到地图上仍应落在相近的位置。</p>
+<h3>6　多帧融合</h3>
+<p>同一个罐子从不同角度看，测得的位置会有波动。我们复用开发分支 <code>annotations.py</code> 中的目标跟踪器，将新观测与已有目标的平面位置逐一比较。下面用四组示例坐标说明这一过程。</p>
+<table><tr><th>观测顺序</th><th>第 1 次</th><th>第 2 次</th><th>第 3 次</th><th>第 4 次</th></tr><tr><td>X 坐标 / m</td><td>0.75</td><td>0.78</td><td>0.76</td><td>0.79</td></tr><tr><td>Y 坐标 / m</td><td>−2.50</td><td>−2.53</td><td>−2.52</td><td>−2.51</td></tr></table>
+<div class="equation">平面距离 d = √[(xᵢ − x̄)² + (yᵢ − ȳ)²]</div>
+<p>第二次观测与第一次相距约 4.2 cm，落在 25 cm 的关联半径内。程序寻找半径内最近的同类目标，按时间递增的观测更新平均坐标。若前 3 次命中发生在 3 秒内，系统就会确认这个目标。第四次命中后，示例均值为 (0.770, −2.515) m。</p>
+<div class="stats"><div>实测有效变换<strong>123 次</strong></div><div>归入目标 1<strong>122 次</strong></div><div>实测坐标 · 米<strong>(0.768, −2.518)</strong></div></div>
+<p>实车最终确认了一个目标。122 次命中说明系统持续把多帧观测关联到同一标记。这个位置对应可见罐壁，绝对误差仍需用实测真值核对。两个罐子距离很近时，还需检查是否被错误合并。</p>
+<div class="links web">查看实现　<a href="../../robot/ros1/limo_maze_ros1/scripts/annotate_map.py">annotate_map.py</a><a href="../../robot/ros1/limo_maze_ros1/src/limo_maze_ros1/annotations.py">annotations.py</a></div><footer><span>混杂控制系统小组　·　识别与地图定位</span><span>10 / 18</span></footer></section><section class="method optics" id="vision-summary"><header><span>二　识别与地图定位</span><span>原始文件与本次贡献</span></header>
+<h3>7　识别改动对照</h3>
+<p>原始识别包解决了“画面里有什么”，导航开发分支已有接收三维点并标记地图的能力。我们把两端接起来，让小车在移动过程中也能把红罐定位到同一张地图上。</p>
+<p class="legend"><b>新增</b>　浅绿色行标出这次为实车补上的功能。其余行说明原有能力怎样复用或适配。</p>
+<table class="compare"><thead><tr><th>功能</th><th>原有基础</th><th>我们当晚完成的工作</th></tr></thead><tbody>
+<tr><td>模型训练</td><td>识别包已提供训练好的 PT 和 ONNX 权重。</td><td>直接使用 ONNX 权重进行实车推理。</td></tr>
+<tr><td>目标检测</td><td><code>detector.py</code> 输出类别、置信度和检测框。</td><td>在车载相机采集的 60 帧有罐样本上检查连续检出情况。</td></tr>
+<tr><td>远程推理</td><td>已有服务端和 ROS 桥接程序。</td><td>通过 SSH 隧道连接车载 ROS 和 Mac 推理服务。</td></tr>
+<tr><td>深度筛选</td><td>已有框内收缩、红色筛选和中位数方法。</td><td>调整有效点数条件，使筛选适用于稀疏的重投影点。</td></tr>
+<tr class="added"><td><b>新增</b>原生 RGB-D 配准</td><td>原接口要求输入已对齐的深度图。</td><td>利用两套相机标定与镜头间的 TF，将原生深度点投影到彩色图，并处理遮挡。</td></tr>
+<tr class="added"><td><b>新增</b>检测帧匹配</td><td>检测结果携带原图的采集时间戳。</td><td>缓存彩色帧、深度帧和标定信息，按原始时间戳匹配，过滤过期或不匹配的观测。</td></tr>
+<tr class="added"><td><b>新增</b>原生深度定位</td><td>原有函数从对齐深度图计算三维点。</td><td>从配准后的三维点集提取罐体表面代表点，带上原始时间戳交给地图标注器。</td></tr>
+<tr><td>地图坐标变换</td><td>已有 TF 接口与地图标注节点。</td><td>将真实相机观测接入 SLAM 坐标链，按拍摄时刻定位。</td></tr>
+<tr><td>多帧融合</td><td>导航分支已有目标关联与均值更新。</td><td>用移动实测数据验证目标合并与重复观测处理。</td></tr>
+<tr><td>结果导出</td><td>导航分支已有地图与目标保存功能。</td><td>共同导出地图、目标坐标和标注图，另用位姿记录绘制轨迹。</td></tr>
+</tbody></table>
+<p class="note"><b>从两个新增文件读起</b>　<code>can_projection.py</code> 处理空间对应关系，回答“框里的三维点在哪里”；<code>can_mapper.py</code> 处理帧匹配和消息发布，回答“这一帧应该交给哪个时刻的地图变换”。</p>
+<div class="links web">查看实现　<a href="../../robot/ros1/limo_maze_ros1/src/limo_maze_ros1/can_projection.py">can_projection.py</a><a href="../../robot/ros1/limo_maze_ros1/scripts/can_mapper.py">can_mapper.py</a></div><footer><span>混杂控制系统小组　·　识别与地图定位</span><span>11 / 18</span></footer></section><section class="method drive" id="nav"><header><span>三　导航与自主探索</span><span>实车联调　/　20:42—21:09</span></header><h2>1　导航系统的分工</h2>
+<div class="grid"><figure><img src="media/site.jpg"><figcaption>从起点看向迷宫末端，两块交错的挡板遮住了通道。</figcaption></figure><div><p>站在迷宫上方，我们很容易看出小车要连续绕过两块挡板。小车刚出发时却只有局部观测，看不见完整路线，也不知道可乐罐在哪里。</p><p>它要一边估计自己的位置、更新周围的地图，一边决定下一站去哪里、沿哪条路过去，以及下一时刻以多大的线速度和角速度行驶。</p></div></div>
+<p>我们以 <code>codex/limo-settled-inspection</code> 分支的 <code>ba663cd</code> 为对照。原有项目已经可以运行建图、探索和导航，实车联调主要改了观测点的选择方式和四轮差速底盘的导航参数。</p>
+<table class=""><tr><th>原始文件</th><th>在实车上承担的任务</th></tr><tr><td>online_mapping.launch</td><td>启动 GMapping 和导航组件，配置全局与局部规划器。</td></tr><tr><td>melodic_maze.launch</td><td>联合启动建图、探索、感知和目标标注节点。</td></tr><tr><td>explore_maze.py</td><td>读取地图和车体位姿，发送导航目标，检查反馈与任务结束条件。</td></tr><tr><td>frontier.py</td><td>从可到达的位置中选择下一个观测点。</td></tr><tr><td>costmap.yaml</td><td>定义车身轮廓、障碍物来源和代价地图参数。</td></tr><tr><td>melodic_diff.yaml</td><td>配置四轮差速底盘的速度采样范围、加速度限制和到点容差。</td></tr></table>
+<div class="equation">雷达与里程计 → GMapping 建图定位 → 选定观测点 → move_base → 底盘反馈</div>
+<p><b>探索器决定去哪里，Navfn 决定走哪条路，TrajectoryPlannerROS 决定下一刻如何移动。</b>后两者由 move_base 协调，LIMO 驱动负责执行速度指令。车体运动后，雷达与里程计又为下一轮决策提供观测。</p>
+<p class="note">当晚我们手动补设了两个观测点，介入的是第一层决策。小车仍然自行计算路径、避开障碍、转向并控制速度。</p><div class="web links"><a href="../../robot/ros1/limo_maze_ros1/launch/online_mapping.launch">online_mapping.launch</a><a href="../../robot/ros1/limo_maze_ros1/launch/melodic_maze.launch">melodic_maze.launch</a><a href="../../robot/ros1/limo_maze_ros1/scripts/explore_maze.py">explore_maze.py</a></div><footer><span>混杂控制系统小组　·　导航与自主探索</span><span>12 / 18</span></footer></section><section class="method drive" id="clearance"><header><span>三　导航与自主探索</span><span>实车联调　/　20:42—21:09</span></header><h2>2　通行净空</h2>
+<p>最早遇到的问题是，现场看着前方有路，小车却停在原地。日志里的 <code>base_not_in_free_space</code> 表示车体中心尚未落在已知空地上。<code>base_footprint_not_clear</code> 则表示中心周围没有足够的已知空地来容纳车身。前者要先补充观测，后者还需要检查车身尺寸、姿态和净空设置。</p>
+<h3>车能直行，也能原地转向吗？</h3>
+<p>项目用长 32.2 cm、宽 22 cm 的矩形近似车身。原地旋转时，车角扫过的范围比车身半宽大。假设旋转中心在矩形中心，中心到角点的距离为</p>
+<div class="equation">r<sub>角</sub> = √[(32.2 / 2)² + (22 / 2)²] ≈ 19.5 cm</div>
+<p>当时讨论过 18 cm。它小于配置车身的外接圆半径，单靠这个数值无法保证车角旋转时避开墙面。我们先试了 22.4 cm，最后用 21 cm 运行。</p>
+<h3>从连续尺寸换算到地图栅格</h3>
+<p>以宽 48 cm 的理想直通道为例，若把小车简化为圆，通道至少要容纳两倍的规划半径。实际探索器按地图格子逐圈排除边缘，还要考虑对角邻格。地图每格边长 Δ = 5 cm，剔除层数 N = ⌊r / Δ + 0.5⌋。</p>
+<table class=""><tr><th>规划半径 r</th><th>圆形模型所需宽度</th><th>48 cm 通道的几何判断</th><th>程序剔除层数</th></tr><tr><td>25 cm</td><td>50 cm</td><td>宽度不足</td><td>5 圈</td></tr><tr><td>22.4 cm</td><td>44.8 cm</td><td>宽度足够</td><td>4 圈</td></tr><tr><td>21 cm</td><td>42 cm</td><td>宽度足够</td><td>4 圈</td></tr></table>
+<p class="note"><b>22.4 cm 和 21 cm 在本次地图上都对应 4 圈。</b> 两者产生相同的基础通行筛选结果，但会改变转向评分的权重。多项参数同时调整过，单次实测无法分离每项改动的贡献。</p>
+<p>探索器使用的 21 cm 是从车体中心衡量的规划参数。move_base 还要依据矩形轮廓和每侧 1 cm 的额外外扩量检查碰撞。车轮到墙面的实际距离随车身姿态变化。</p><div class="web links"><a href="../../robot/ros1/limo_maze_ros1/config/costmap.yaml">costmap.yaml</a><a href="../../robot/ros1/limo_maze_ros1/src/limo_maze_ros1/frontier.py">frontier.py</a></div><footer><span>混杂控制系统小组　·　导航与自主探索</span><span>13 / 18</span></footer></section><section class="method drive" id="score"><header><span>三　导航与自主探索</span><span>实车联调　/　20:42—21:09</span></header><h2>3　选点与转向代价</h2>
+<p>原程序优先检查离小车最近的前沿，找到一个可用观测点就返回。它在同一个前沿附近按 <b>J旧 = d + 0.2L</b> 比较停车点。一个点可能距离很近，却要求车头先转 90°，到达时再转一次。四轮差速底盘在窄通道里频繁旋转，还可能增加侧滑和里程计误差。</p>
+<h3>从路径两端估计转角</h3>
+<p>我们在 <code>explore_maze.py</code> 中将参与选点的位姿从 (x, y) 扩充为 (x, y, θ)。在 <code>frontier.py</code> 中记录网格路径的父节点，沿路径开头和结尾各取约 15 cm，估计出发方向和抵达方向。这样遇到直角弯时，就能沿通道估计朝向，避免把穿墙的直线当成出发方向。</p>
+<div class="equation">α = |wrap(出发方向 − 当前朝向)|　　β = |wrap(前沿视线方向 − 抵达方向)|</div>
+<p>wrap 把角差归一到 [−π, π]，例如 350° 的差值按 10° 计算。α 衡量出发时要转多少，β 衡量抵达时车头与观察方向相差多少。发给导航器的目标朝向采用路径抵达方向。</p>
+<h3>比较所有可行组合</h3>
+<p>有车头朝向时，我们对全部可行的前沿与停车点组合计算下式，选择分数最低的一组。网格路线只用于估计代价，实际行驶路径由 move_base 规划。</p>
+<div class="equation">J = d + 0.20 L + (r / Δ) · (α + β) + P</div>
+<table class=""><tr><th>评分项</th><th>含义</th><th>作用</th></tr><tr><td>d</td><td>停车点到前沿的直线格数</td><td>靠近需要观测的区域</td></tr><tr><td>0.20 L</td><td>网格路径步数乘以 0.20</td><td>减少额外行驶距离</td></tr><tr><td>(r / Δ) · (α + β)</td><td>转角按弧度计算，r / Δ = 4.2</td><td>减少出发转向和抵达时的朝向偏差</td></tr><tr><td>P</td><td>转身余量充足取 0，否则加 4</td><td>优先选择更宽敞的位置</td></tr></table>
+<p>转向项借用了圆弧长度 s = rθ。将转角乘以规划半径，再除以每格边长，就能用等效格数和距离项一起比较。它是排序用的启发式代价，不能直接当成真实行驶里程。</p><div class="web links"><a href="../../robot/ros1/limo_maze_ros1/src/limo_maze_ros1/frontier.py">frontier.py</a><a href="../../robot/ros1/limo_maze_ros1/scripts/explore_maze.py">explore_maze.py</a><a href="../../robot/ros1/limo_maze_ros1/test/test_melodic_frontier.py">test_melodic_frontier.py</a></div><footer><span>混杂控制系统小组　·　导航与自主探索</span><span>14 / 18</span></footer></section><section class="method drive" id="parking"><header><span>三　导航与自主探索</span><span>实车联调　/　20:42—21:09</span></header><h2>4　选点算例</h2>
+<p>假设 A、B 都能看见同一个前沿。A 的路线短，但需要先大幅转向；B 多走 6 格，车头却基本顺着通道。下面用一组教学数据对照两种评分，分数越低越优先。</p>
+<table class=""><tr><th>比较项目</th><th>候选 A</th><th>候选 B</th></tr><tr><td>距前沿 d / 路径步数 L</td><td>6 格 / 10 步</td><td>6 格 / 16 步</td></tr><tr><td>总转角 α + β / 额外惩罚 P</td><td>90° / 0</td><td>15° / 0</td></tr><tr><td>原评分</td><td>6 + 0.2 × 10 = <b>8.00</b></td><td>6 + 0.2 × 16 = 9.20</td></tr><tr><td>加入转向代价</td><td>8 + 4.2 × π / 2 ≈ 14.60</td><td>9.2 + 4.2 × π / 12 ≈ <b>10.30</b></td></tr></table>
+<p>原评分选择 A。把转角也算进去后，B 多走 6 格只增加 1.2 分，少转 75° 却能节省约 5.50 分，因此 B 的综合代价更低。</p><div class="web experiment"><label for="angle">调整 A 的总转角　<output id="deg">90°</output></label><input type="range" min="0" max="180" value="90" id="angle"><div id="rank" aria-live="polite"></div><small>教学算例，其他条件固定。拖动滑块可查看哪一个点的总代价更低。</small></div>
+<h3 id="margin">5　停车余量</h3>
+<p>当晚出现过车轮贴墙的情况。假设规划出的停车点距墙 25 cm，实际停车偏向墙面 8 cm。按原来的 10 cm 位置容差，导航仍可能判定到达，但此时车体中心距墙只剩 17 cm，已经小于车角扫过的半径。这个例子只说明到点容差的影响，实际导航还会做碰撞检查。</p>
+<p>我们把 <code>xy_goal_tolerance</code> 从 10 cm 调到 4 cm，并在通行区域内单独筛选停车点。每个栅格边长 5 cm，因此额外留一圈就能覆盖 4 cm 的位置容差。</p>
+<table class=""><tr><th>剔除边界后的区域</th><th>能否作为目标</th><th>处理方式</th></tr><tr><td>4 圈后剩余的最外层</td><td>仅允许通行</td><td>为终点留出误差余量</td></tr><tr><td>5 圈后剩余的最外层</td><td>可作为停车候选</td><td>转向余量较少，P = 4</td></tr><tr><td>6 圈后仍保留的区域</td><td>优先停车</td><td>有额外转向空间，P = 0</td></tr></table>
+<p class="note">这让小车可以经过较窄的一段通道，把停车和转向安排在更宽敞的位置。候选点仍要满足可达性和视线要求。</p><div class="web links"><a href="../../robot/ros1/limo_maze_ros1/config/melodic_diff.yaml">melodic_diff.yaml</a><a href="../../robot/ros1/limo_maze_ros1/src/limo_maze_ros1/frontier.py">frontier.py</a></div><footer><span>混杂控制系统小组　·　导航与自主探索</span><span>15 / 18</span></footer></section><section class="method drive" id="tuning"><header><span>三　导航与自主探索</span><span>实车联调　/　20:42—21:09</span></header><h2>6　底层导航参数</h2>
+<p>观测点选好后，局部规划器还要决定下一时刻怎么走。我们沿用了 TrajectoryPlannerROS，针对窄通道里出现的零速停滞、反复转向和贴墙现象，调整了下列参数。</p>
+<table class=""><tr><th>参数</th><th>早期配置</th><th>最终实测配置</th></tr><tr><td>探索规划半径</td><td>0.25 m</td><td>0.21 m</td></tr><tr><td>车身每侧额外外扩</td><td>0.02 m</td><td>0.01 m</td></tr><tr><td>最大前进速度</td><td>0.15 m/s</td><td>0.12 m/s</td></tr><tr><td>最小前进采样速度</td><td>0 m/s</td><td>0.055 m/s</td></tr><tr><td>目标位置容差</td><td>0.10 m</td><td>0.04 m</td></tr><tr><td>目标朝向容差</td><td>0.20 rad</td><td>0.60 rad</td></tr><tr><td>单目标时限</td><td>90 s</td><td>150 s</td></tr><tr><td>任务总时限</td><td>900 s</td><td>1500 s</td></tr></table>
+<h3>为什么降低最高速度，同时提高最低采样速度？</h3>
+<p>用简化的差速运动学模型，给定线速度 v、角速度 ω 和车头朝向 θ，就能预测车体中心的运动。下式中的点表示对时间求导。</p>
+<div class="equation">ẋ = v cos θ　　　 ẏ = v sin θ　　　 θ̇ = ω</div>
+<p>局部规划器尝试多组 (v, ω)，预测短时间内的轨迹，再比较碰撞风险、偏离全局路径的程度和到目标的距离。实测曾出现持续输出零速度的情况。我们把前进采样下限提高到 0.055 m/s，以减少选中零速前进候选的机会，同时降低速度上限，给狭窄区域的纠偏留出时间。底盘仍可停车和原地转向。</p>
+<h3>为什么收紧位置容差，却放宽朝向容差？</h3>
+<p>停车位置偏向墙壁会挤占转身空间。我们将位置容差收紧到 4 cm，同时把允许的朝向偏差从约 11.5° 放宽到 34.4°，减少车体已到位后为对准最后一点角度而反复转动的机会。</p>
+<p class="note">位置容差写入通用差速配置。整理后的 <code>small_maze:=true</code> 入口按需加载 21 cm 净空、速度、外扩、朝向和时限参数。该入口在当晚实测后整理，仍需完整复跑。</p><div class="web links"><a href="../../robot/ros1/limo_maze_ros1/config/melodic_diff.yaml">melodic_diff.yaml</a><a href="../../robot/ros1/limo_maze_ros1/launch/online_mapping.launch">online_mapping.launch</a><a href="../../robot/ros1/limo_maze_ros1/launch/melodic_maze.launch">melodic_maze.launch</a></div><footer><span>混杂控制系统小组　·　导航与自主探索</span><span>16 / 18</span></footer></section><section class="method drive" id="trial-nav"><header><span>三　导航与自主探索</span><span>实车联调　/　20:42—21:09</span></header><h2>7　迷宫实测</h2>
+<div class="grid routegrid"><figure><img src="media/maze.png"><figcaption>蓝线包含起点附近绕行、绕过挡板、驶向红罐与返回补扫。红圈为罐体位置。</figcaption></figure><div><p>从地图上方的蓝色轨迹可以看到，小车在起点附近绕行了几次。即使加入转向和停车代价，探索器仍然重复选点。</p>
+<p>当前评分主要衡量移动和转向代价，没有直接估计到达一个位置后能新看到多少未知区域。这可能使附近已走过的区域仍然得分较低。要验证这个解释，还需在相同起点做对照实验。</p>
+<p>我们暂停自动选点，根据当时的实时地图补设两个观测点。车载 move_base 依次完成了路径规划、避障和运动控制，两次均返回到达成功。</p>
+<p><b>通道点 (0.075, −1.675) m</b><br>引导小车穿过拐口，观察之前被挡板遮住的区域。</p>
+<p><b>末端点 (0.675, −2.025) m</b><br>接近迷宫末端，换一个角度复核可乐罐位置。</p></div></div>
+<p>这两个坐标仅适用于当晚的建图会话。随后我们恢复自动探索，让小车返回补扫，最终取消剩余目标、确认停车并导出地图。</p>
+<table class=""><tr><th>实测项目</th><th>结果</th></tr><tr><td>地图分辨率 / 已知连通空地</td><td>5 cm / 格，约 3.78 m²</td></tr><tr><td>21 cm 净空离线复核</td><td>从起点连通的 485 格中，未知格为 0</td></tr><tr><td>原始地图边缘</td><td>仍有 6 个自由格与未知区相邻</td></tr><tr><td>人工补设观测点 / 确认目标</td><td>2 个观测点，1 个可乐罐</td></tr><tr><td>停车反馈</td><td>里程计线速度与角速度均为 0</td></tr></table>
+<p class="note">离线复核按障碍距离和八邻域连通性统计。探索器检查原始地图中的四邻域边界，仍未达到连续三次更新均无前沿的结束条件。本次验证了辅助选点下的自主行驶与联合建图，全程自主选点和结束判断仍待验证。</p><p class="web"><a href="media/route.mp4">观看 38 秒轨迹与阶段抓拍回放</a></p><div class="web links"></div><footer><span>混杂控制系统小组　·　导航与自主探索</span><span>17 / 18</span></footer></section><section class="method drive" id="nav-summary"><header><span>三　导航与自主探索</span><span>实车联调　/　20:42—21:09</span></header><h2>8　导航改动对照</h2>
+<p>我们沿用了原项目的建图和导航组件。改动主要集中在上层目标选择，以及这些目标与底层停车、转向能力之间的配合。</p>
+<p class="legend"><b>新增</b>　浅绿色行标出新增的决策逻辑和配置入口，其余行说明复用、调参和实测范围。</p>
+<table class="compare"><tr><th>功能</th><th>原始项目已有能力</th><th>我们当晚完成的工作</th></tr><tr><td>SLAM 建图</td><td>GMapping</td><td>接入实车激光雷达和里程计，结合导航与识别验证。</td></tr><tr><td>全局路径规划</td><td>Navfn</td><td>沿用原规划器，验证实车绕行与目标到达。</td></tr><tr><td>局部轨迹规划</td><td>TrajectoryPlannerROS</td><td>调整速度采样、车身外扩和目标容差。</td></tr><tr><td>前沿检测</td><td>已有检测与可达区域筛选</td><td>沿用原检测逻辑，为候选点提供观测方向。</td></tr><tr class="added"><td><b>新增</b>路径方向估计</td><td>可达性与网格距离</td><td>记录父节点，从首尾两段路径估计出发和抵达方向。</td></tr><tr class="added"><td><b>新增</b>车头朝向</td><td>选点使用二维位置 (x, y)</td><td>将 θ 纳入选点，计算起步时需要的转角。</td></tr><tr class="added"><td><b>新增</b>跨前沿比较</td><td>找到最近的可用前沿就返回</td><td>有车头朝向时，对所有可行组合统一排名。</td></tr><tr class="added"><td><b>新增</b>转向代价</td><td>距离与路径长度</td><td>引入出发转角、到达朝向偏差和净空惩罚。</td></tr><tr class="added"><td><b>新增</b>停车净空</td><td>通行与目标共用净空要求</td><td>单独为终点预留到点误差，优先选择转身空间充足的位置。</td></tr><tr class="added"><td><b>新增</b>小迷宫配置</td><td>通用差速配置</td><td>将实测参数整理为可选的 small_maze 启动配置。</td></tr><tr><td>实车验证</td><td>已有运行入口</td><td>补设两个观测点，完成移动建图、目标定位和地图导出。</td></tr></table>
+<p class="note"><b>从混杂控制看这次改动</b>　上层在选点、执行、到达和重新选点等离散状态之间切换，底层持续调整线速度与角速度。我们将车头朝向、转向空间和停车误差提前纳入选点，让上层决策考虑底盘实际能完成的运动。</p><div class="web links"><a href="../../robot/ros1/limo_maze_ros1/src/limo_maze_ros1/frontier.py">frontier.py</a><a href="../../robot/ros1/limo_maze_ros1/scripts/explore_maze.py">explore_maze.py</a><a href="../../robot/ros1/limo_maze_ros1/config/melodic_diff.yaml">melodic_diff.yaml</a></div><footer><span>混杂控制系统小组　·　导航与自主探索</span><span>18 / 18</span></footer></section><aside id="files"><h2>源码与实测数据</h2><a href="README.md">复算说明</a><a href="data/map/targets.json">目标坐标</a><a href="data/map/annotated.svg">完整标注地图</a><a href="data/trajectory.csv">行驶轨迹 CSV</a><a href="data/detections.csv">初测 60 帧 CSV</a><a href="media/reverse.jpg">迷宫反向全景</a><a href="code/check_results.py">结果复算脚本</a><br>
+<a href="../../robot/ros1/limo_maze_ros1/scripts/can_mapper.py">检测帧匹配</a><a href="../../robot/ros1/limo_maze_ros1/src/limo_maze_ros1/can_projection.py">深度投影</a><a href="../../robot/ros1/limo_maze_ros1/src/limo_maze_ros1/frontier.py">观测点评分</a><a href="../../robot/ros1/limo_maze_ros1/scripts/explore_maze.py">探索控制</a><a href="../../robot/ros1/limo_maze_ros1/scripts/annotate_map.py">地图导出</a><a href="../../robot/ros1/limo_maze_ros1/launch/melodic_maze.launch">启动配置</a><a href="https://github.com/optpessmistic/LIMO_Map_Nav_FromSimToRel/pull/4">上游 PR #4 ↗</a></aside></main><script>
+const angle=document.getElementById('angle');
+function compare(){
+ const a=8+4.2*Number(angle.value)*Math.PI/180,b=9.2+4.2*Math.PI/12;
+ document.getElementById('deg').textContent=angle.value+'°';
+ document.getElementById('rank').textContent='A 得分 '+a.toFixed(2)+'　·　B 得分 '+b.toFixed(2)+'　→　优先选择 '+(a<b?'A':'B');
+}
+angle.addEventListener('input',compare);compare();
+</script><script>
+const toc=document.querySelector('#toc');
+const menu=document.querySelector('#menu');
+const items=[...toc.querySelectorAll('a[href^="#"]')];
+const targets=items.map(item=>document.getElementById(item.hash.slice(1)));
+const narrow=matchMedia('(max-width:960px)');
+let current;
+function reveal(item){
+ const group=item.closest('details');
+ if(group) group.open=true;
+ const list=toc.querySelector('.toc-scroll');
+ const box=list.getBoundingClientRect(), row=item.getBoundingClientRect();
+ if(row.top<box.top || row.bottom>box.bottom) list.scrollTop+=row.top-box.top-50;
+}
+function update(){
+ const atEnd=window.scrollY+innerHeight>=document.documentElement.scrollHeight-3;
+ let index=0;
+ targets.forEach((target,i)=>{if(target.getBoundingClientRect().top<=(narrow.matches?92:58)) index=i;});
+ const item=atEnd?items.at(-1):items[index];
+ if(current===item) return;
+ const oldGroup=current?.closest('details');
+ const group=item.closest('details');
+ if(group && oldGroup!==group) toc.querySelectorAll('details').forEach(section=>section.open=section===group);
+ current?.removeAttribute('aria-current');
+ current=item;
+ item.setAttribute('aria-current','location');
+ menu.querySelector('span').textContent=item.lastChild.textContent;
+ reveal(item);
+}
+function closeMenu(){menu.setAttribute('aria-expanded','false')}
+menu.onclick=()=>{
+ const open=menu.getAttribute('aria-expanded')==='false';
+ menu.setAttribute('aria-expanded',String(open));
+ if(open) reveal(current);
+};
+document.addEventListener('click',e=>{if(!toc.contains(e.target)||e.target.closest('a'))closeMenu()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.getAttribute('aria-expanded')==='true'){closeMenu();menu.focus()}});
+narrow.addEventListener('change',closeMenu);
+window.addEventListener('scroll',update,{passive:true});
+window.addEventListener('resize',update);
+window.addEventListener('load',update);
+update();
+</script></html>

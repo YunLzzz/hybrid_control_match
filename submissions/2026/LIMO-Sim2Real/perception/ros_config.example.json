@@ -1,0 +1,15 @@
+{
+  "rgb_topic": "/REPLACE_WITH_RGB_TOPIC",
+  "rgb_transport": "raw",
+  "output_namespace": "/coke_can",
+  "inference_port": 8765,
+  "max_rate_hz": 3,
+  "publish_preview": true,
+  "depth_topic": "",
+  "camera_info_topic": "",
+  "confirm_rectified_rgb_and_aligned_depth": false,
+  "depth_scale_to_m": 0.001,
+  "depth_encoding": "16UC1",
+  "max_rgb_depth_skew_s": 0.035,
+  "target_frame": ""
+}

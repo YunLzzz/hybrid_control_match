@@ -1,6 +1,6 @@
 # 2026 · LIMO 实车探索与可乐罐定位
 
-**[28 秒赛场回放](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/replay.mp4)　[交互回放](submissions/2026/LIMO-Sim2Real/dashboard/)　[实验报告](submissions/2026/LIMO-Sim2Real/reports/2026-12-09/docs/LIMO-report.pdf)　[期末汇报](submissions/2026/LIMO-Sim2Real/presentations/)　[项目源码与复现指南](submissions/2026/LIMO-Sim2Real/)**
+**[28 秒赛场回放](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/replay.mp4)　[交互回放](submissions/2026/LIMO-Sim2Real/dashboard/)　[实验报告](submissions/2026/LIMO-Sim2Real/reports/2026-12-09/docs/LIMO-report.pdf)　[期末汇报](#期末汇报)　[项目源码与复现指南](submissions/2026/LIMO-Sim2Real/)**
 
 小车进入陌生迷宫后，怎样决定下一步往哪走？从不同角度多次看到同一个可乐罐，又怎样把它只标一次？我们用四轮差速 LIMO 在实车上把这两件事接到了一起。激光雷达和里程计为小车建立地图，RGB-D 相机负责定位罐体，两条流程共用同一张地图。
 
@@ -24,6 +24,33 @@
 **把二维检测框变成地图坐标。** 两个镜头的视角和分辨率不同，照搬彩色图上的框容易读到背景深度。我们把深度点投到彩色图，在框内筛选红色且深度相近的表面点。小车在推理期间可能已经移动，因此按拍摄时刻的位姿把三维点转换到地图坐标系，再将多帧观测合成一个标记。[识别与配准源码](submissions/2026/LIMO-Sim2Real/robot/ros1/limo_maze_ros1/src/limo_maze_ros1/can_projection.py) · [多帧融合过程](submissions/2026/LIMO-Sim2Real/reports/2026-12-09/data/fusion-map.png)
 
 **让小车能通过窄道，也能在停车后转身。** 近处的观测点可能需要大幅掉头，靠墙能直行的位置也可能容不下原地旋转。我们把起步转角和到点后的转向计入选点代价，给通行、停车和优先停车设置不同的净空要求，并把到点位置容差从 10 cm 收紧到 4 cm。[选点算法](submissions/2026/LIMO-Sim2Real/robot/ros1/limo_maze_ros1/src/limo_maze_ros1/frontier.py) · [实车参数](submissions/2026/LIMO-Sim2Real/robot/) · [八张实测地图的选点对照](submissions/2026/LIMO-Sim2Real/extensions/)
+
+## 期末汇报
+
+点击封面查看原文件，或进入[汇报目录](submissions/2026/LIMO-Sim2Real/presentations/)查看各部分内容与播放说明。
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="submissions/2026/LIMO-Sim2Real/presentations/01-mapping.pptx"><img src="submissions/2026/LIMO-Sim2Real/presentations/covers/01-mapping.png" width="100%" alt="王理乐《自主建图与多目标标注》首页"></a><br>
+      <a href="submissions/2026/LIMO-Sim2Real/presentations/01-mapping.pptx"><strong>01　王理乐 · 自主建图与多目标标注</strong></a>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="submissions/2026/LIMO-Sim2Real/presentations/02-yolo.pptx"><img src="submissions/2026/LIMO-Sim2Real/presentations/covers/02-yolo.png" width="100%" alt="叶鲁亮《可乐罐识别与地图标记》首页"></a><br>
+      <a href="submissions/2026/LIMO-Sim2Real/presentations/02-yolo.pptx"><strong>02　叶鲁亮 · 可乐罐识别与地图标记</strong></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="submissions/2026/LIMO-Sim2Real/presentations/03-field-log.pptx"><img src="submissions/2026/LIMO-Sim2Real/presentations/covers/03-field-log.jpg" width="100%" alt="高屹宇《实车实验记录》首页"></a><br>
+      <a href="submissions/2026/LIMO-Sim2Real/presentations/03-field-log.pptx"><strong>03　高屹宇 · 实车实验记录</strong></a>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="submissions/2026/LIMO-Sim2Real/presentations/04-sim2real.html"><img src="submissions/2026/LIMO-Sim2Real/presentations/covers/04-sim2real.png" width="100%" alt="王浩全《如何跑通 Sim2Real》首页"></a><br>
+      <a href="submissions/2026/LIMO-Sim2Real/presentations/04-sim2real.html"><strong>04　王浩全 · 如何跑通 Sim2Real</strong></a>
+    </td>
+  </tr>
+</table>
 
 ## 用实拍图跑一次识别
 

@@ -1,4 +1,4 @@
-"""Inference for a separately supplied single-class, dynamic-shape YOLO11n ONNX."""
+"""Run the included single-class YOLO11n ONNX model with dynamic input dimensions."""
 
 from pathlib import Path
 
@@ -13,7 +13,7 @@ LABEL = "coke_can"
 class Detector:
     def __init__(self, model=MODEL, confidence=0.5, threads=2):
         if not Path(model).is_file():
-            raise FileNotFoundError("ONNX weights are not distributed. See perception/README.md.")
+            raise FileNotFoundError(f"Missing ONNX model: {model}. See perception/README.md.")
         if not 0 < confidence <= 1 or threads < 1:
             raise ValueError("invalid score threshold or thread count")
         cv2.setNumThreads(1)

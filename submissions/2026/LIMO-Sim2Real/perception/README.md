@@ -1,27 +1,39 @@
 # 可乐罐检测 · YOLO11n 与 ROS 桥接
 
-本目录整理自小组的「LIMO 易拉罐识别部署」源码，保留推理、预览、模型转换、ROS 桥和原始离线验证记录。**公开内容不含权重、训练集或原始训练录像。** 本次整理增加了缺少权重时的报错和 LIMO 接线示例，检测与桥接算法沿用组内版本。
+实车使用 ONNX Runtime 在电脑 CPU 上检测红色可乐罐，再将二维检测框和原图的时间戳一起送回车载 ROS。下载仓库即可用随附的实拍图复现检测，无需相机或 ROS。识别包还保留了 PT 检查点、导出脚本和两端的通信配置。
 
-## 准备权重和环境
+## 选择模型
 
-从组内或其他获授权的来源取得文件，自行在本目录下创建 `models/`。日常推理只需要 ONNX。原 PT 仅在对照或重新导出时需要。
+| 文件 | 用途 | 字节数 |
+| --- | --- | ---: |
+| [coke_yolo11n.onnx](models/coke_yolo11n.onnx) · [直接下载](https://raw.githubusercontent.com/YunLzzz/hybrid_control_match/master/submissions/2026/LIMO-Sim2Real/perception/models/coke_yolo11n.onnx) | 实车部署版，图片、视频和 HTTP 推理默认加载此文件 | 10,421,468 |
+| [coke_yolo11n.pt](models/coke_yolo11n.pt) · [直接下载](https://raw.githubusercontent.com/YunLzzz/hybrid_control_match/master/submissions/2026/LIMO-Sim2Real/perception/models/coke_yolo11n.pt) | 组内训练的原始检查点，用于模型对照或重新导出 | 5,426,394 |
 
-| 本地相对路径 | 用途 | SHA-256 |
-| --- | --- | --- |
-| `models/coke_yolo11n.onnx` | CPU 推理 | `c4a04420560d8beaa84c82208561b9ffa74e0d9901a700e30905b119921ddc63` |
-| `models/coke_yolo11n.pt` | 原始检查点 | `6fd0e2846e1a8cc5afd7ef0cdfbbd8017d7f482aaa168acf48045e086c6116a2` |
+两个文件都放在本目录的 `models/` 下。只做推理时保留 ONNX 即可。完整仓库可在本目录执行 `shasum -a 256 -c MODEL_SHA256SUMS.txt`，Linux 也可用 `sha256sum -c MODEL_SHA256SUMS.txt`。[校验清单](MODEL_SHA256SUMS.txt)对应实测时保存的原文件。
 
-以下命令在本目录运行，使用独立的 Python 3 环境，例如 Python 3.11。将 `sample.jpg` 换成自己的测试图。若已有两份权重，可用 `shasum -a 256 -c MODEL_SHA256SUMS.txt` 同时校验。
+两份权重的元数据均标注 **AGPL-3.0**，详见[模型许可文本](AGPL-3.0.txt)与 [Ultralytics 源码](https://github.com/ultralytics/ultralytics/tree/v8.3.200)。本次公开包括模型及部署代码，训练集和原始训练录像未随仓库分发。
+
+## 在电脑上复现实拍检测
+
+进入 `submissions/2026/LIMO-Sim2Real/perception/`，使用 Python 3.11。以下命令适用于 macOS 或 Linux。
 
 ```sh
-shasum -a 256 models/coke_yolo11n.onnx
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt
-python preview.py --image sample.jpg --output preview.jpg
+python preview.py --image ../reports/2026-12-09/data/bench/000.jpg --output preview.jpg
+python check_bench.py
 ```
 
-[detector.py](detector.py) 使用 NumPy、OpenCV 和 ONNX Runtime 的 CPU 后端，输入长边缩放至 640 px，按 32 的倍数补边。模型需输出单类原始张量 `[1, 5, N]`，类别为 `coke_can`，默认置信度阈值 0.50，非极大值抑制的 IoU 阈值为 0.70。[export_onnx.py](export_onnx.py) 另需安装 Ultralytics、PyTorch 和 ONNX，仅从可信 PT 导出动态尺寸、opset 13、未内置 NMS 的模型。重新导出可能覆盖同名文件，不同工具版本生成的散列值也可能不同。
+第一条推理命令读入[第 0 帧彩色图](../reports/2026-12-09/data/bench/000.jpg)，输出带检测框的 `preview.jpg` 和一条记录。类别为 `coke_can`，置信度约 0.8374，框坐标约为 `[345, 308, 439, 480]`，依次表示左、上、右、下边界，单位为像素。替换 `--image` 后可测试自己的照片，视频可用 `python preview.py --video input.mp4 --output annotated.mp4`。
+
+[check_bench.py](check_bench.py) 会将[静止初测的 60 张彩色图](../reports/2026-12-09/data/bench/)逐张送入模型，对照[原始输出](../reports/2026-12-09/data/bench/results.json)检查框数、类别、坐标与置信度。本次复核每帧得到一个框，置信度中位数为 0.834264。为兼容不同 CPU 环境的数值差异，检查允许坐标最大偏差 1 px、置信度最大偏差 0.001。对照数据来自当时的模型输出，只用于检查推理结果能否重现。
+
+## 推理与导出
+
+[detector.py](detector.py) 将输入长边缩放到 640 px，短边补齐到 32 的倍数。模型输出单类别张量 `[1, 5, N]`，每个候选包含中心坐标、宽、高和置信度。程序先保留分数大于 0.50 的候选，再以 0.70 的 IoU 阈值进行非极大值抑制，最后去除补边并还原到原图坐标。
+
+需要从 PT 重新导出时，在独立副本中安装 Ultralytics、PyTorch 和 ONNX，再运行 [export_onnx.py](export_onnx.py)。脚本使用动态尺寸、opset 13，保留后处理在模型外执行。导出会写入同名 ONNX 路径，工具版本差异可能改变文件摘要。只加载来源可信且校验通过的 PT 文件。
 
 ## 如何衔接车载 ROS
 

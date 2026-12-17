@@ -11,7 +11,7 @@
 - media/rgbd.mp4 为 20 秒的初测回放。原始 RGB 和毫米深度图在 data/bench 下按编号配对。capture.json 保存采集记录，results.json 保存模型输出，data/detections.csv 列出每帧最佳检测框和时间戳。回放等间隔显示，彩色与深度两幅图保持各自的原生几何关系。
 - data/map 下的 map.pgm 与 map.yaml 配套使用。annotated.svg 包含目标标注，targets.json 保存融合结果。media/maze.png 为局部轨迹图。静止试验的 data/stationary.json 使用另一地图会话。
 - data/trajectory.csv 中 unix_s 为秒，x_m 和 y_m 为 map 系位置，yaw_rad 为航向角，最后两列为订阅期间累计消息数及框数。图像检测、有效三维观测和关联到目标的次数分别统计。
-- ../../robot/ros1 为 PR #4 在 a1cfb94 的 ROS 包快照。../../robot/README.md 记录实车部署要求。本仓库的 [识别部署目录](../../perception/) 提供小组桥接源码与模型说明，权重和厂商驱动需另备。实测补设的两个目标使用当时地图坐标，换场或重新建图后需要重新选点。
+- ../../robot/ros1 为 PR #4 在 a1cfb94 的 ROS 包快照。../../robot/README.md 记录实车部署要求。本仓库的 [识别部署目录](../../perception/) 包含桥接源码、[实测 ONNX 模型](../../perception/models/coke_yolo11n.onnx)和[原始 PT 权重](../../perception/models/coke_yolo11n.pt)。厂商驱动由车载环境提供。实测补设的两个目标使用当时地图坐标，换场或重新建图后需要重新选点。
 
 ## 离线复算
 

@@ -1,16 +1,52 @@
 # 2026 · LIMO 实车探索与可乐罐定位
 
-**[课程项目与源码](submissions/2026/LIMO-Sim2Real/)　[赛场回放 · 28 秒](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/replay.mp4)　[实验报告](submissions/2026/LIMO-Sim2Real/reports/2026-12-09/docs/LIMO-report.pdf)　[期末汇报](submissions/2026/LIMO-Sim2Real/presentations/)**
+**[28 秒赛场回放](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/replay.mp4)　[交互回放](submissions/2026/LIMO-Sim2Real/dashboard/)　[实验报告](submissions/2026/LIMO-Sim2Real/reports/2026-12-09/docs/LIMO-report.pdf)　[期末汇报](submissions/2026/LIMO-Sim2Real/presentations/)　[项目源码与复现指南](submissions/2026/LIMO-Sim2Real/)**
 
-小车在迷宫中边走边建图，将 YOLO 检测框转换为地图坐标。12 月 16 日赛场实测中，我们补发了 1 个起步点，随后探索器自主选择 16 个观测点，17 个点均到达。3 个候选经复核保留 2 个场内可乐罐，尚未验证全场覆盖。
+小车进入陌生迷宫后，怎样决定下一步往哪走？从不同角度多次看到同一个可乐罐，又怎样把它只标一次？我们用四轮差速 LIMO 在实车上把这两件事接到了一起。激光雷达和里程计为小车建立地图，RGB-D 相机负责定位罐体，两条流程共用同一张地图。
 
-[![赛场轨迹与可乐罐位置](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/trajectory.png)](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/)
+## 赛场结果
 
-[地图 PNG](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/map.png) · [地图 YAML](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/map.yaml) · [目标数 TXT](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/targets.txt) · [原始记录与人工复核](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/) · [离线交互回放](submissions/2026/LIMO-Sim2Real/dashboard/)
+12 月 16 日，起点处的地图信息不足，我们补发了 1 个起步点，随后探索器自主选择了 16 个观测点。**17 个点均由 `move_base` 规划路径并到达**。系统累计接收 104 次有效三维观测，形成 3 个候选。我们对照图像和地图排除了围挡外的门板误报，最终保留 **2 个场内可乐罐**。
+
+[![LIMO 赛场轨迹、两处罐体位置与栅格地图](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/trajectory.png)](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/)
+
+| [目标 02 · 融合 70 次观测](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/evidence/02.jpg) | [目标 03 · 融合 17 次观测](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/evidence/03.jpg) |
+| --- | --- |
+| ![围挡前的 02 号可乐罐](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/evidence/02.jpg) | ![靠墙的 03 号可乐罐](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/evidence/03.jpg) |
+| 地图坐标 (1.282, 1.259) m | 地图坐标 (2.630, 1.550) m |
+
+两处标记沿用原始编号，坐标表示罐体可见表面的融合位置。点击[复核记录](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/)可对照原始候选、检测框、三维观测和任务回执。
+
+[栅格地图 PNG](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/map.png)　[地图参数 YAML](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/map.yaml)　[目标数 TXT](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/targets.txt)　[坐标 CSV](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/coordinates.csv)　[17 个任务点](submissions/2026/LIMO-Sim2Real/experiments/2026-12-16/goals.csv)
+
+## 实车上改了什么
+
+**把二维检测框变成地图坐标。** 两个镜头的视角和分辨率不同，照搬彩色图上的框容易读到背景深度。我们把深度点投到彩色图，在框内筛选红色且深度相近的表面点。小车在推理期间可能已经移动，因此按拍摄时刻的位姿把三维点转换到地图坐标系，再将多帧观测合成一个标记。[识别与配准源码](submissions/2026/LIMO-Sim2Real/robot/ros1/limo_maze_ros1/src/limo_maze_ros1/can_projection.py) · [多帧融合过程](submissions/2026/LIMO-Sim2Real/reports/2026-12-09/data/fusion-map.png)
+
+**让小车能通过窄道，也能在停车后转身。** 近处的观测点可能需要大幅掉头，靠墙能直行的位置也可能容不下原地旋转。我们把起步转角和到点后的转向计入选点代价，给通行、停车和优先停车设置不同的净空要求，并把到点位置容差从 10 cm 收紧到 4 cm。[选点算法](submissions/2026/LIMO-Sim2Real/robot/ros1/limo_maze_ros1/src/limo_maze_ros1/frontier.py) · [实车参数](submissions/2026/LIMO-Sim2Real/robot/) · [八张实测地图的选点对照](submissions/2026/LIMO-Sim2Real/extensions/)
+
+## 用实拍图跑一次识别
+
+[下载 ONNX 推理模型](https://raw.githubusercontent.com/YunLzzz/hybrid_control_match/master/submissions/2026/LIMO-Sim2Real/perception/models/coke_yolo11n.onnx) · [下载 PT 原始权重](https://raw.githubusercontent.com/YunLzzz/hybrid_control_match/master/submissions/2026/LIMO-Sim2Real/perception/models/coke_yolo11n.pt) · [模型来源、许可与校验](submissions/2026/LIMO-Sim2Real/perception/)
+
+两份权重都随仓库提供。下载仓库后，在根目录用 Python 3.11 运行以下命令即可生成带框图片，无需 ROS、小车或 GPU。
+
+```sh
+cd submissions/2026/LIMO-Sim2Real/perception
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python preview.py --image ../reports/2026-12-09/data/bench/000.jpg --output preview.jpg
+```
+
+打开 `preview.jpg` 可看到一个标为 `coke_can` 的检测框，参考置信度约为 0.837。继续执行 `python check_bench.py` 可逐帧重跑 60 张实拍图，对照当晚保存的检测结果。想查看整段行驶过程，可以[下载单文件交互回放](https://raw.githubusercontent.com/YunLzzz/hybrid_control_match/master/submissions/2026/LIMO-Sim2Real/dashboard/index.html)，用浏览器打开后点击任一任务点，查看到达时刻、车身朝向与相机抓拍。
 
 ---
 
-以下保留[上游课程仓库](https://github.com/JunfengChen-robotics/hybrid_control_match)的原始说明。
+<details>
+<summary>展开上游课程仓库的原始说明</summary>
+
+[JunfengChen-robotics/hybrid_control_match](https://github.com/JunfengChen-robotics/hybrid_control_match)
 
 # 混杂控制系统课程比赛
 
@@ -353,3 +389,6 @@
 - 联系我们
   
   请联系Dr.Chen通过以下邮箱：chenjunfeng@stu.pku.edu.cn
+
+
+</details>

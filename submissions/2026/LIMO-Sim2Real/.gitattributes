@@ -13,3 +13,5 @@ extensions/data/maps/*/targets.json -text whitespace=-blank-at-eol
 perception/verification.json -text whitespace=-blank-at-eol
 reports/2026-12-09/data/map/targets.json -text whitespace=-blank-at-eol
 reports/2026-12-09/data/stationary.json -text whitespace=-blank-at-eol
+perception/models/*.onnx binary
+perception/models/*.pt binary

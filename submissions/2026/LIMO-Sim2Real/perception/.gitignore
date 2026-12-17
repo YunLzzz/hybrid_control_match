@@ -1,4 +1,5 @@
-/models/
+/models/*
+/preview.jpg
 /datasets/
 /runs/
 /ros_config.json
@@ -11,3 +12,5 @@ __pycache__/
 *.engine
 *.weights
 *.onnx.data
+!/models/coke_yolo11n.onnx
+!/models/coke_yolo11n.pt

@@ -1,4 +1,4 @@
-"""Export dynamic ONNX from a separately supplied Ultralytics checkpoint."""
+"""Export dynamic ONNX from the included Ultralytics checkpoint."""
 
 import os
 from pathlib import Path
@@ -11,7 +11,7 @@ from ultralytics import YOLO
 if __name__ == "__main__":
     model = Path(__file__).resolve().parent / "models" / "coke_yolo11n.pt"
     if not model.is_file():
-        raise FileNotFoundError("PT weights are not distributed. See perception/README.md.")
+        raise FileNotFoundError(f"Missing PT checkpoint: {model}. See perception/README.md.")
     path = YOLO(str(model)).export(format="onnx", imgsz=640, batch=1, dynamic=True,
                                   simplify=False, nms=False, opset=13, device="cpu")
     export = onnx.load(path)
